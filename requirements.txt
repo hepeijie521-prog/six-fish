@@ -1,0 +1,17 @@
+# 核心依赖：用于 LangChain/LangGraph 新闻自动化项目。
+
+langchain
+langgraph
+langchain-openai
+python-dotenv
+feedparser
+requests
+beautifulsoup4
+pydantic
+tenacity
+python-docx
+pypdf
+reportlab
+fastapi
+uvicorn
+python-multipart

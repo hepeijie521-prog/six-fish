@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>News Agent 控制台</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --ink: #1f2a37;
+      --sub: #617083;
+      --line: #d8e0ea;
+      --brand: #0f766e;
+      --brand2: #0ea5a4;
+      --danger: #b42318;
+      --ok: #027a48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 10%, #d8f3f0 0%, transparent 38%),
+        radial-gradient(circle at 80% 20%, #e9ecff 0%, transparent 30%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .wrap {
+      width: min(1100px, 92vw);
+      margin: 28px auto 40px;
+      display: grid;
+      gap: 16px;
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--brand), var(--brand2));
+      color: #fff;
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 28px rgba(16, 24, 40, 0.14);
+    }
+    .hero h1 { margin: 0; font-size: 24px; }
+    .hero p { margin: 8px 0 0; opacity: 0.95; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(16, 24, 40, 0.06);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+    }
+    .sub {
+      color: var(--sub);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-ghost { background: #eef4f8; color: #234; }
+    .btn-main { background: var(--brand); color: #fff; }
+    .row { display: grid; gap: 8px; margin-top: 10px; }
+    label { font-size: 13px; color: var(--sub); }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    .status {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .tag { padding: 4px 8px; border-radius: 999px; background: #eef4f8; }
+    .ok { color: var(--ok); }
+    .bad { color: var(--danger); }
+    .out {
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      max-height: 460px;
+      overflow: auto;
+    }
+    .dropzone {
+      border: 2px dashed #9db4c9;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: #3c4f63;
+      background: #f8fbff;
+      transition: .12s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--brand);
+      background: #ebfcfa;
+    }
+    .hint { font-size: 12px; color: var(--sub); }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <h1>News Agent 网页控制台</h1>
+      <p>用自然语言驱动你的 LangGraph 流程：抓新闻、翻译、文档转换、发邮件。</p>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>快速任务</h2>
+        <div class="sub">一键填入常见请求，再点“执行请求”。</div>
+        <div class="quick">
+          <button class="btn-ghost" data-req="抓取新闻并总结后发送邮件">新闻总结并发送</button>
+          <button class="btn-ghost" data-req="抓取新闻后直接发送原文，不要总结">原文直发</button>
+          <button class="btn-ghost" data-req="抓取新闻，翻译后附原文发送邮件">翻译+原文发送</button>
+          <button class="btn-ghost" data-req="只抓取新闻">只抓取</button>
+        </div>
+
+        <div class="row">
+          <label>提示词快捷按钮（可叠加）</label>
+          <div class="quick" id="promptInsertButtons">
+            <button class="btn-ghost" data-insert="不要分页，连续排版" type="button">连续排版</button>
+            <button class="btn-ghost" data-insert="按公函格式居中，落款放右下" type="button">公函修正</button>
+            <button class="btn-ghost" data-insert="并发送到 2375617261@qq.com" type="button">发送到默认邮箱</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="requestText">自定义请求</label>
+          <textarea id="requestText" placeholder="例如：把 /tmp/demo_convert.docx 转成 pdf 发到 demo@qq.com"></textarea>
+        </div>
+
+        <div class="row">
+          <button id="runBtn" class="btn-main">执行请求</button>
+        </div>
+
+        <div class="status">
+          <span class="tag">接口: <span id="apiStatus">待检测</span></span>
+          <span class="tag">上次意图: <span id="intent">-</span></span>
+          <span class="tag">发信结果: <span id="mail">-</span></span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>文档转换请求生成器</h2>
+        <div class="sub">支持拖拽上传文件，系统会自动回填服务器路径。</div>
+        <div id="dropzone" class="dropzone">
+          把 .docx 或 .pdf 文件拖到这里，或
+          <button id="pickBtn" class="btn-ghost" type="button">选择文件</button>
+          <input id="fileInput" type="file" accept=".docx,.pdf" style="display:none" />
+          <div class="hint" id="uploadMsg">上传后将自动填写“服务器文件路径”。</div>
+        </div>
+        <div class="row">
+          <label for="mode">转换方向</label>
+          <select id="mode">
+            <option value="doc2pdf">Word -> PDF</option>
+            <option value="pdf2doc">PDF -> Word</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="path">服务器文件路径</label>
+          <input id="path" placeholder="/tmp/demo_convert.docx 或 /tmp/demo_convert.pdf" />
+        </div>
+        <div class="row">
+          <label for="mailTo">目标邮箱</label>
+          <input id="mailTo" placeholder="demo@qq.com" />
+        </div>
+        <div class="row">
+          <label>转换选项</label>
+          <div class="quick">
+            <button class="btn-ghost" id="toggleOfficial" type="button">公函修正: 关</button>
+            <button class="btn-ghost" id="toggleCompact" type="button">连续排版: 关</button>
+          </div>
+        </div>
+        <div class="row">
+          <button id="buildBtn" class="btn-ghost">填充到请求框</button>
+        </div>
+        <div class="sub">执行步骤：1) 上传文件 2) 填目标邮箱 3) 点“填充到请求框” 4) 点“执行请求”。</div>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>执行结果</h2>
+      <div id="output" class="out">等待执行...</div>
+    </section>
+  </main>
+
+  <script>
+    const requestText = document.getElementById('requestText');
+    const output = document.getElementById('output');
+    const apiStatus = document.getElementById('apiStatus');
+    const intentEl = document.getElementById('intent');
+    const mailEl = document.getElementById('mail');
+    const runBtn = document.getElementById('runBtn');
+    const fileInput = document.getElementById('fileInput');
+    const pickBtn = document.getElementById('pickBtn');
+    const dropzone = document.getElementById('dropzone');
+    const uploadMsg = document.getElementById('uploadMsg');
+    const toggleOfficial = document.getElementById('toggleOfficial');
+    const toggleCompact = document.getElementById('toggleCompact');
+    let officialOn = false;
+    let compactOn = false;
+
+    async function checkHealth() {
+      try {
+        const r = await fetch('/health');
+        if (!r.ok) throw new Error('health failed');
+        apiStatus.textContent = '在线';
+        apiStatus.className = 'ok';
+      } catch (e) {
+        apiStatus.textContent = '不可用';
+        apiStatus.className = 'bad';
+      }
+    }
+
+    function setResult(data) {
+      intentEl.textContent = data.intent || '-';
+      mailEl.textContent = data.email_sent ? '成功' : '未发送/失败';
+      mailEl.className = data.email_sent ? 'ok' : 'bad';
+      output.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function runRequest() {
+      const request = (requestText.value || '').trim();
+      if (!request) {
+        output.textContent = '请先输入请求内容。';
+        return;
+      }
+      runBtn.disabled = true;
+      output.textContent = '执行中，请稍候...';
+      try {
+        const resp = await fetch('/api/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ request })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(JSON.stringify(data));
+        }
+        setResult(data);
+      } catch (err) {
+        output.textContent = '请求失败:\n' + String(err);
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    async function uploadOne(file) {
+      if (!file) return;
+      uploadMsg.textContent = `上传中: ${file.name} ...`;
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        const resp = await fetch('/api/upload', { method: 'POST', body: form });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || '上传失败');
+        document.getElementById('path').value = data.server_path;
+        uploadMsg.textContent = `上传成功: ${data.server_path}`;
+      } catch (e) {
+        uploadMsg.textContent = '上传失败: ' + String(e);
+      }
+    }
+
+    document.querySelectorAll('[data-req]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        requestText.value = btn.dataset.req || '';
+      });
+    });
+
+    document.querySelectorAll('[data-insert]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fragment = (btn.dataset.insert || '').trim();
+        if (!fragment) return;
+        const current = (requestText.value || '').trim();
+        if (!current) {
+          requestText.value = fragment;
+          return;
+        }
+        if (current.includes(fragment)) {
+          return;
+        }
+        requestText.value = `${current}，${fragment}`;
+      });
+    });
+
+    function refreshToggleText() {
+      toggleOfficial.textContent = `公函修正: ${officialOn ? '开' : '关'}`;
+      toggleCompact.textContent = `连续排版: ${compactOn ? '开' : '关'}`;
+    }
+
+    toggleOfficial.addEventListener('click', () => {
+      officialOn = !officialOn;
+      refreshToggleText();
+    });
+
+    toggleCompact.addEventListener('click', () => {
+      compactOn = !compactOn;
+      refreshToggleText();
+    });
+
+    refreshToggleText();
+
+    document.getElementById('buildBtn').addEventListener('click', () => {
+      const mode = document.getElementById('mode').value;
+      const path = (document.getElementById('path').value || '').trim();
+      const mail = (document.getElementById('mailTo').value || '').trim();
+      if (!path || !mail) {
+        output.textContent = '请先填写文件路径和目标邮箱。';
+        return;
+      }
+      let req = mode === 'doc2pdf'
+        ? `把 ${path} 转成 pdf 发到 ${mail}`
+        : `把 ${path} 转成 word 发到 ${mail}`;
+
+      if (mode === 'doc2pdf' && officialOn) {
+        req += '，按公函格式居中，落款放右下';
+      }
+      if (mode === 'pdf2doc' && compactOn) {
+        req += '，不要分页，连续排版';
+      }
+
+      requestText.value = req;
+    });
+
+    pickBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      uploadOne(f);
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      uploadOne(f);
+    });
+
+    runBtn.addEventListener('click', runRequest);
+    checkHealth();
+  </script>
+</body>
+</html>
