@@ -1,0 +1,10 @@
+openai>=1.40.0
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-openai>=0.2.0
+langgraph>=0.2.0
+python-dotenv>=1.0.1
+playwright>=1.53.0
+pandas>=2.2.2
+openpyxl>=3.1.5
+neo4j>=5.23.1
